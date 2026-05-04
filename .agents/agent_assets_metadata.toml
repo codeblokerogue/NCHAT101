@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "CAyU3kyDtwcr99cq2Jnve"
+uri = "file://NVRC-Chat-Windows.zip"
+type = "unspecified"
+title = "NVRC Chat — Windows 10 x64"

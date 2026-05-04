@@ -18,11 +18,11 @@ const RAW_WINDOW_DEFAULT      = 8000;
 const SUMMARY_TRIGGER_DEFAULT = 0.65;
 const POST_TRIM_DEFAULT       = 3000;
 
-const NVIDIA_API_URL    = "/nim-api/v1/chat/completions";
-const DEEPSEEK_API_URL  = "/deepseek-api/chat/completions";
-const MOONSHOT_API_URL  = "/moonshot-api/v1/chat/completions";
+const NVIDIA_API_URL    = import.meta.env.VITE_NVIDIA_API_URL    ?? "/nim-api/v1/chat/completions";
+const DEEPSEEK_API_URL  = import.meta.env.VITE_DEEPSEEK_API_URL  ?? "/deepseek-api/chat/completions";
+const MOONSHOT_API_URL  = import.meta.env.VITE_MOONSHOT_API_URL  ?? "/moonshot-api/v1/chat/completions";
 
-const NVIDIA_POLL_BASE     = "/nim-poll/v2/nvcf/pexec/status";
+const NVIDIA_POLL_BASE     = import.meta.env.VITE_NVIDIA_POLL_BASE ?? "/nim-poll/v2/nvcf/pexec/status";
 const NVIDIA_POLL_INTERVAL = 1500;
 const NVIDIA_POLL_TIMEOUT  = 120000;
 
