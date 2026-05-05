@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "dexie": "^4.0.8",
-    "dexie-react-hooks": "^1.1.7"
+    "dexie-react-hooks": "^1.1.7",
+    "react-router-dom": "^7.14.2",
+    "react-window": "^2.2.7"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -52,6 +54,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/react-window": "^2.0.0",
     "@vitejs/plugin-react": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
