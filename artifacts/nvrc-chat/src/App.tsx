@@ -13,7 +13,8 @@ import Archive from "./screens/Archive";
 import Settings from "./screens/Settings";
 import Tools from "./screens/Tools";
 
-const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const isElectron = window.navigator.userAgent.toLowerCase().includes('electron');
+const base = isElectron ? "" : (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 
 export default function App() {
   return (
