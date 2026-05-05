@@ -1,0 +1,78 @@
+Current problems
+Massive sys prompts → sysPrompt + lore + chars + facts + summary every generation.
+
+Mixed concerns → RP rules + UI commands (/help, /model) in same prompt.
+
+No compression → full char descriptions every turn.
+
+Static injection → no dynamic role/turn awareness.
+
+Weak formatting → prose dumps instead of structured XML/JSON.
+
+Quick wins (Job list additions)
+1. Split system layers
+text
+3 prompt layers (parallel, not sequential):
+A. CORE RP (200 tokens): Base rules + active chars summary
+B. TURN CONTEXT (400 tokens): Recent 12 turns + summary
+C. USER INTENT (input only): Parsed directives/skeleton
+New buildCoreSys() (cached per RP):
+
+tsx
+const buildCoreSys = (rp: RPData) => `
+<RP>
+  <RULES>${rp.rules || "Immersive collaborative roleplay. Stay in character."}</RULES>
+  <WORLD>${rp.world?.desc?.slice(0,150) || ""}</WORLD>
+  <CHARS>
+    ${rp.chars.map(c => `<CHAR id="${c.id}">${c.name}: ${c.desc.slice(0,80)}</CHAR>`).join('')}
+  </CHARS>
+</RP>
+
+Write naturally. Advance story. Match player tone. Stop at natural breaks.`
+2. Turn context compressor
+text
+Instead of full history dump:
+<RECENT>
+  ${recent12turns.map(t => `<${t.role}>${t.content.slice(0,120)}</${t.role}>`).join('')}
+</RECENT>
+<STATE>
+  Summary: ${summary.slice(0,200)}
+  Key facts: ${facts.slice(0,150)}
+</STATE>
+3. Dynamic role injection
+text
+Per-turn: Inject only *active* chars (spoken in last 6 turns)
+<ACTIVE>${activeChars.map(name => name).join(', ')}</ACTIVE>
+4. XML formatting everywhere
+text
+<user>Player input</user> → cleaner parsing
+<rules>...</rules> → model ignores irrelevant
+<continue-from>${input}</continue-from> → precise continuation
+5. Model-specific tuning
+text
+Llama models: XML tags + low temp (0.78)
+DeepSeek: Chain-of-thought + thinking=true  
+Kimi: Direct mode, no XML
+Concrete prompt improvements
+Main chat generation (before payload):
+text
+OLD (2.5k tokens):
+"You are playing multiple characters... [full lore dump] [all chars] [facts] [summary]"
+
+NEW (800 tokens):
+<RP>
+  <RULES>Immersive roleplay. Advance naturally.</RULES>
+  <WORLD>Cyberpunk 2087 dystopia.</WORLD>
+  <CHARS>
+    <CHAR id="1">Jax: Street samurai, loyal, gruff.</CHAR>
+  </CHARS>
+</RP>
+
+<RECENT>
+  <user>Check the alley.</user>
+  <ai>It's dark. Shadows move.</ai>
+</RECENT>
+
+<STATE>Summary: Jax scouting gang turf.</STATE>
+
+Respond as NPCs/world. Stop at decision point.

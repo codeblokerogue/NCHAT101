@@ -1,0 +1,113 @@
+Dexie Schema → Infinite Chat Storage
+text
+chats: '++id, rpId, seqNum, role, content, timestamp, tokens'
+// seqNum = global turn number (1,2,3...)
+// No message limit — store everything
+archive: 'rpId, archivedAt'  // metadata only
+rps: '++id, name, totalTurns, lastSeqNum, summary'
+Pagination UI
+text
+NCHAT messages:
+Recent 50 turns (live, editable)
+[Load Earlier ↑] → 50 more (read-only)
+[Jump to Start] → seqNum=1
+[Summary View] → condensed timeline
+Scrollback flow:
+
+text
+db.chats.where({rpId, seqNum: {[lt: currentStart]}}).reverse().limit(50)
+Infinite scroll → `loadEarlier()` fetches prev 50
+Prompt Compression for 1000-Word Reality
+Reality: 1k user + 1k AI = 2k/turn → 50 turns = 100k tokens. Unpayable.
+
+New 4-Layer Prompt System (1.2k max tokens)
+Layer 1: CORE RP (250 tokens, cached)
+tsx
+const buildCoreSys = (rp) => `
+<RULES>
+${rp.rules}
+</RULES>
+<METADATA>
+World: ${rp.world?.name}
+Active chars: ${rp.activeChars.join(', ')}
+</METADATA>`
+Layer 2: STATE SUMMARY (350 tokens)
+text
+<MEMORY>
+Recent summary: ${latestSummary(300 chars)}
+Key events: ${bulletFacts(5)}
+Player goals: ${extractIntent()}
+</MEMORY>`
+Layer 3: RECENT TURNS (400 tokens, last 4 full turns)
+text
+<RECENT>
+${last4turns.map(t => `<${t.role}>${t.content.slice(0,100)}</${t.role}>`).join('')}
+</RECENT>`
+Layer 4: CURRENT INPUT (200 tokens)
+text
+<CURRENT>
+Input: ${input.slice(0,180)}
+Continue from: ${lastAI.slice(-100)}
+</CURRENT>`
+Total: 1200 tokens vs current 2800+ → 57% savings.
+
+Job List Addon (Full History + Long Replies)
+1. Dexie Full History
+text
+1.1 chats table: '++id, rpId, seqNum, role, content, timestamp, tokensEst'
+1.2 Add indexes: [rpId+seqNum], seqNum, timestamp
+1.3 Migration: Convert existing messages[] → individual chat rows
+1.4 useInfiniteMessages(rpId, offset=0) → paginated hook
+1.5 rps.totalTurns → live count(db.chats.where('rpId').count())
+2. Infinite Scroll UI
+text
+2.1 Messages: Recent 50 live → older read-only
+2.2 [Load 50 Earlier ↑] button at top
+2.3 Virtualized list (react-window) for 1000+ messages
+2.4 [Jump: Turn #X] → seqNum input
+2.5 Timeline summary: "Turn 127: Big fight"
+3. Smart Prompt Compressor
+text
+3.1 build4LayerPrompt(rpId, input) → 1200 tokens max
+3.2 getTurnSummary(turns[]) → 300 char extract
+3.3 extractKeyFacts(messages) → 5 bullets
+3.4 getActiveChars(last12turns) → spoken recently
+3.5 Cache coreSys per RP (Dexie field)
+4. Long Reply Handling
+text
+4.1 estTokens(msg) → accurate 1.3/word + whitespace
+4.2 trimToBudget(history, 800tokens) → smart oldest trim
+4.3 Stop sequences per model (["\n\nUser:", "* * *"])
+4.4 Adaptive maxTokens: 4096 if combat, 2048 dialogue
+5. Memory Layer
+text
+5.1 rps.memorySummary → auto-generated every 20 turns
+5.2 facts[] → editable key events (MemSight panel)
+5.3 Auto-archive: >500 turns → read-only + summary
+Updated Token Math (1000-Word Reality)
+text
+Per turn:
+User: 1000 words ≈ 1300 tokens
+AI: 1000 words ≈ 1300 tokens  
+Raw: 2600 tokens
+
+NEW Prompt: 1200 tokens context → fits 4k models perfectly
+OLD Prompt: 2800+ tokens → constant truncation
+
+50 turns history: 130k raw → irrelevant (we compress)
+Scrollback UX
+text
+NCHAT top:
+Turn 247/512  [Jump #] [Summary] [Export 1-247]
+
+Messages ↓ (live editable recent 50)
+Jax: "Long 1k reply..." ← editable
+...
+[Load turns 197-246 ↑]  ← read-only older
+Performance Safeguards
+text
+- Virtual list: Load 50, fetch more on scroll
+- Prompt always <1200 tokens (enforced)
+- Dexie bulk ops for saves
+- Auto-summary every 20 turns
+- Lazy load old turns (only metadata first)
