@@ -1,0 +1,243 @@
+NCHAT Forge Studio - Complete Replit Job List
+Status: MVP Build Plan. All tasks prioritized for solo Windows desktop app. Existing React + Node + Dexie + TSX codebase preserved.
+
+Core Principles:
+
+No full rewrite — modularize existing NCHAT into screens.
+
+Remove left chat list from NCHAT.
+
+Dexie for all data (RPs, chars, worlds, chats, settings).
+
+Electron packaging with custom title bar (keep current aesthetic).
+
+WA autocomplete fully rearchitected (4 distinct modes).
+
+🎯 1. Data Layer (Dexie) - Foundation
+1.1 Define full Dexie schema
+text
+db.version(2).stores({
+  rps: '++id, name, created, lastActive, status',  // status: 'active'|'archived'
+  characters: '++id, name, tags', 
+  worlds: '++id, name',
+  chats: '[rpId+timestamp], rpId',  // messages array
+  settings: 'key',  // app settings
+  templates: '++id, type'  // rp/char/prompt templates
+});
+1.2 Create data hooks
+useRPs() → live query active RPs.
+
+useCharacters() → all characters.
+
+useRP(rpId) → single RP + chat.
+
+useSettings() → app settings.
+
+useLastRP() → settings.lastRP.
+
+1.3 Quick RP creator
+Modal: name, chars[], world?, tone.
+
+createQuickRP() → bulk transaction (RP + empty chat).
+
+WA Temperatures (Updated):
+
+Autocomplete: 0.72 (+0.10)
+
+Impersonate: 0.92 (+0.10)
+
+Continue: 0.90 (+0.10)
+
+Expand: 0.88 (+0.10)
+
+🏗️ 2. App Shell + Router
+2.1 Main layout
+text
+App.tsx:
+├── Custom Title Bar (no Electron chrome)
+├── Left Nav: Home | RPs | Characters | Worlds | Templates | Archive | Settings
+├── Content Area: Screen router
+└── Status bar: Model status, storage, version
+2.2 React Router setup
+text
+Routes:
+├── /home → HomeScreen
+├── /rps → RPsList → /rps/:id → RPDetail
+├── /nchat/:rpId → NCHATScreen  
+├── /characters → CharLibrary → /characters/:id → CharEditor
+├── /worlds → WorldList → /worlds/:id → WorldEditor
+├── /new-rp → NewRPSetup
+├── /archive → ArchiveList
+├── /settings → SettingsScreen
+└── /templates → TemplateManager
+2.3 Custom Electron window
+text
+main.ts:
+- frameless: true
+- Custom title bar component
+- Tray icon + global shortcuts
+- electron-builder for .exe installer
+📱 3. Screens (Priority Order)
+3.1 HomeScreen (Landing)
+text
+[Continue Last RP] ← Largest button
+Recent RPs (4 cards) → /rps/:id
+[Quick Create RP] → Modal → /nchat/:newId
+Quick links: Characters | Worlds | Archive | Settings
+Global search bar
+App status: Model OK, 2.3MB storage
+3.2 RPsList (/rps)
+text
+RP Cards: name, preview, created, status
+[New RP] → /new-rp
+Templates tab/filter
+Search/sort: recent, active, name
+Per RP: Continue → /nchat | Edit → RPDetail | Archive | Duplicate
+3.3 NCHATScreen (/nchat/:rpId) - 90% Existing Code
+text
+❌ REMOVE: Left chat list entirely
+✅ KEEP: Lore bar, chat messages, parameters drawer
+New top bar: [Back to RPs] [Save] [Export] [Pause]
+Improved message tools:
+  AI msg: [Regen] [Edit] [Copy] [Delete]
+  User msg: [Resend] [Edit] [Copy] [Delete]
+Session: [Rewind 1] [Restart] [Save Checkpoint]
+WA bar: [🤖 Impersonate] [➡️ Continue] [📝 Expand] [⚙️]
+Inline ghost: All WA → .autosuggest under input
+3.4 RPDetail (/rps/:id)
+text
+RP metadata editor
+Selected chars/world/plot/tone
+[Open NCHAT] [Duplicate] [Archive] [Delete]
+Chat preview (first 3 turns)
+Export options
+3.5 NewRPSetup (/new-rp)
+text
+Wizard: 1. Name 2. Chars[] 3. World 4. Plot/Lore 5. Model preset
+[Create & Start] → /nchat/:newId
+Quick mode: name + recent chars only
+3.6 CharLibrary (/characters)
+text
+Grid: All chars, search/tags
+[Create New] → CharEditor
+Per char: Edit | Delete | Used in RPs
+Templates tab
+3.7 Worlds (/worlds)
+text
+List: Worlds with description preview
+Create/Edit: name, desc, rules, timeline
+Simple for now
+3.8 Archive (/archive)
+text
+Searchable old chats
+Restore | Export | Delete
+3.9 Settings (/settings)
+text
+App: Paths, theme, backups
+Models: Provider keys, defaults
+WA: All 4 modes toggles + tokens/temp sliders
+Shortcuts
+About/version
+🤖 4. Writing Assist (WA) - Full Rewrite
+4.1 New useWritingAssist() hook
+text
+useWritingAssist(settings, apiKeys)
+├── abortController (single)
+├── runMode('auto'|'imp'|'cont'|'exp', input: string)
+├── accept() → append to input
+├── suggestion: string (live)
+├── loading: boolean
+└── clear()
+4.2 Lightweight context (NO lore dump)
+tsx
+getWAContext(messages, input) {
+  recent: messages.slice(-16).non-system,
+  lastAI: last assistant msg (200 chars),
+  input
+}
+4.3 Mode prompts (200-400 tokens max)
+text
+auto: `${recent}\nContinue input seamlessly:`
+imp: `${recent}\nWrite PLAYER action/dialogue only:`
+cont: `${recent}\nExtend exactly from input end:`
+exp: `${recent}\nExpand skeleton → detailed prose:`
+4.4 Temperatures (Updated +0.10)
+text
+autocomplete: 0.72
+impersonate: 0.92
+continue: 0.90  
+expand: 0.88
+4.5 Tokens per mode
+text
+autocompleteMaxTokens: 250
+waImpersonateTokens: 900
+waContinueTokens: 700
+waExpandTokens: 3000
+4.6 Unified UI
+text
+WA Bar: [🤖 Imp] [➡️ Cont] [📝 Exp] [⚙️]
+Inline: [input...]↕️
+         ┌─────────────────┐
+         │ faded suggestion│ ← Always .autosuggest
+         │ [Tab Accept]    │
+         └─────────────────┘
+🔧 5. NCHAT Message Controls Redesign
+5.1 Per-message hover tools
+text
+AI msg: [🔄 Regen] [✏️ Edit→Regen] [📋 Copy] [🗑️ Del]
+User msg: [🔄 Resend] [✏️ Edit] [📋 Copy] [🗑️ Del]
+5.2 Session controls (top bar)
+text
+[↶ Rewind 1 turn] [🔄 Restart chat] [💾 Save checkpoint]
+📦 6. Packaging & Polish
+6.1 Electron setup
+text
+electron-builder:
+├── Windows .exe installer
+├── Custom title bar (frameless)
+├── Auto-updates? (optional)
+├── App icon + tray
+└── Single-file executable
+6.2 Global shortcuts
+text
+Ctrl+Shift+N → New RP
+Ctrl+Shift+O → Open RPs
+Esc → Back/home
+Tab → Accept WA
+6.3 Persistence
+text
+Auto-save every 30s
+Crash recovery from Dexie
+Export: JSON/TXT/PDF bundles
+🚀 Build Priority (2-3 weeks solo)
+text
+Week 1:
+☑ 1. Dexie schema + hooks
+☑ 2. App shell + router
+☑ 3. Home + RPsList
+
+Week 2:
+☑ 4. NCHAT refactor (no left list)
+☑ 5. NewRPSetup + QuickCreate
+☑ 6. Writing Assist rewrite
+
+Week 3:
+☑ 7. Characters + basic Worlds
+☑ 8. Settings + Archive
+☑ 9. Electron packaging + test .exe
+☑ 10. Message controls + shortcuts
+Deliverable: NCHAT-Forge-Studio-setup.exe (45MB, single install).
+
+Success criteria:
+
+Quick RP → NCHAT in 5s
+
+WA suggestions in <2s
+
+No left chat list
+
+Multi-screen navigation
+
+Full Dexie persistence
+
+Windows installer works
