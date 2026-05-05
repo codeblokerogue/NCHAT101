@@ -1,0 +1,64 @@
+appId: com.nchat.forge-studio
+productName: NCHAT Forge Studio
+copyright: Copyright © 2026 NCHAT
+
+directories:
+  buildResources: build
+  output: dist/electron-release
+
+files:
+  - dist/standalone/**
+  - electron/**
+  - "!electron/**/*.map"
+
+extraMetadata:
+  main: electron/main.cjs
+
+icon: build/icon.png
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: "${productName}-${version}-Setup.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: NCHAT Forge Studio
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  deleteAppDataOnUninstall: false
+
+portable:
+  artifactName: "${productName}-${version}-Portable.${ext}"
+
+mac:
+  target:
+    - dmg
+    - zip
+  icon: build/icon.icns
+  category: public.app-category.productivity
+  artifactName: "${productName}-${version}-Mac.${ext}"
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: build/icon.png
+  category: Utility
+  artifactName: "${productName}-${version}-Linux.${ext}"
+
+publish:
+  provider: github
+  releaseType: draft

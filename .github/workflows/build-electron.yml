@@ -1,0 +1,148 @@
+name: Build Electron Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform to build"
+        required: true
+        default: windows
+        type: choice
+        options:
+          - windows
+          - mac
+          - linux
+          - all
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Windows (.exe installer)
+    runs-on: windows-latest
+    if: >
+      github.event_name == 'push' ||
+      inputs.platform == 'windows' ||
+      inputs.platform == 'all'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Vite standalone
+        run: pnpm --filter @workspace/nvrc-chat run build:standalone
+        env:
+          NODE_ENV: production
+
+      - name: Build Electron (Windows)
+        run: pnpm --filter @workspace/nvrc-chat exec electron-builder --win --config electron-builder.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nchat-forge-windows
+          path: |
+            artifacts/nvrc-chat/dist/electron-release/*.exe
+          retention-days: 14
+
+  build-mac:
+    name: macOS (.dmg)
+    runs-on: macos-latest
+    if: >
+      github.event_name == 'push' ||
+      inputs.platform == 'mac' ||
+      inputs.platform == 'all'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Vite standalone
+        run: pnpm --filter @workspace/nvrc-chat run build:standalone
+        env:
+          NODE_ENV: production
+
+      - name: Build Electron (macOS)
+        run: pnpm --filter @workspace/nvrc-chat exec electron-builder --mac --config electron-builder.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nchat-forge-mac
+          path: |
+            artifacts/nvrc-chat/dist/electron-release/*.dmg
+          retention-days: 14
+
+  build-linux:
+    name: Linux (.AppImage)
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'push' ||
+      inputs.platform == 'linux' ||
+      inputs.platform == 'all'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Linux deps
+        run: sudo apt-get update && sudo apt-get install -y libopenjp2-tools
+
+      - name: Build Vite standalone
+        run: pnpm --filter @workspace/nvrc-chat run build:standalone
+        env:
+          NODE_ENV: production
+
+      - name: Build Electron (Linux)
+        run: pnpm --filter @workspace/nvrc-chat exec electron-builder --linux --config electron-builder.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nchat-forge-linux
+          path: |
+            artifacts/nvrc-chat/dist/electron-release/*.AppImage
+            artifacts/nvrc-chat/dist/electron-release/*.deb
+          retention-days: 14
